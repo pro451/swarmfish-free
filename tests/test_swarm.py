@@ -1,4 +1,5 @@
-import json, sys
+import json
+import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from swarm import load_config, run_swarm, ARCHETYPES
@@ -26,6 +27,40 @@ def test_stronger_proof_helps():
     weak = run_swarm(dict(cfg, proof=1), 500, 7)
     strong = run_swarm(dict(cfg, proof=10), 500, 7)
     assert strong["trial_or_paying_pct"] >= weak["trial_or_paying_pct"]
+
+def test_config_validation_names_field_and_expected_range():
+    cfg = load_config(CFG)
+    cfg["proof"] = 11
+    path = CFG.with_name("invalid-proof.json")
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    try:
+        load_config(path)
+    except SystemExit as error:
+        message = str(error)
+        assert "'proof'" in message
+        assert "between 0 and 10" in message
+        assert "got 11" in message
+    else:
+        raise AssertionError("proof=11 should fail validation")
+    finally:
+        path.unlink(missing_ok=True)
+
+def test_config_validation_names_wrong_type():
+    cfg = load_config(CFG)
+    cfg["name"] = 42
+    path = CFG.with_name("invalid-name.json")
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    try:
+        load_config(path)
+    except SystemExit as error:
+        message = str(error)
+        assert "'name'" in message
+        assert "expected text" in message
+        assert "got int" in message
+    else:
+        raise AssertionError("numeric name should fail validation")
+    finally:
+        path.unlink(missing_ok=True)
 
 if __name__ == "__main__":
     for name, fn in sorted(dict(globals()).items()):
