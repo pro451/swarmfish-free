@@ -42,6 +42,8 @@ Ground scores in real evidence first. Re-run only when real evidence changes a s
 
 Output: funnel, per-segment conversion, top objections, price sensitivity (same seed/personas).
 
+[How to read Paying % and turn objections into a test](docs/INTERPRETING_RESULTS.md)
+
 ## Honesty rules
 
 - Never quote paying % / simulated MRR as a forecast or revenue claim.
