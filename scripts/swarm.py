@@ -201,11 +201,24 @@ def run_swarm(cfg: dict, n: int, seed: int, rounds: int = 4) -> dict:
 
 def render_md(cfg: dict, main: dict, sweep: list[dict]) -> str:
     f, n = main["final"], main["agents"]
+    price = main["price_monthly"]
+    plan = "the free plan" if price == 0 else f"the plan at ${price:g} per month"
     lines = [
         f"# Swarm simulation — {cfg['name']} (SIMULATED, not real customers)",
+        "", "## Summary", "",
+        f"{f['paying']} of {n} simulated agents ({main['paying_pct']}%) chose {plan}. "
+        "This simulation depends on your assumptions and cannot predict sales.",
+    ]
+    if main["top_objections"]:
+        lines.append(f"One leading reason for stopping was “{main['top_objections'][0][0]}”.")
+    if price == 0 or any(row["price_monthly"] == 0 for row in sweep):
+        lines.append("At $0, Paying means joining the free plan. No payment is modeled.")
+    lines += [
         "", f"Pitch: {cfg['pitch']}",
-        f"Agents: {n} persona agents, seed {main['seed']}, price ${main['price_monthly']:g}/mo.",
+        f"Agents: {n} persona agents, seed {main['seed']}, price ${price:g}/mo.",
         "", "## Funnel (final state)", "",
+        "**Table 1.** Each agent ends in one stage. Percentages use all simulated agents.",
+        "",
         "| Stage | Agents | % |", "|---|---:|---:|",
     ]
     for stage in ["unaware", "aware", "interested", "trial", "paying", "passed"]:
@@ -213,7 +226,9 @@ def render_md(cfg: dict, main: dict, sweep: list[dict]) -> str:
     lines += ["", f"**Paying: {main['paying_pct']}%** · trial-or-paying: "
               f"{main['trial_or_paying_pct']}% · simulated MRR per 1,000 reached: "
               f"${main['simulated_mrr_per_1000_reached']:,.2f} (illustrative only).",
-              "", "## By segment", "", "| Segment | Agents | Tried | Paying | Paying % |",
+              "", "## By segment", "",
+              "**Table 2.** Tried includes Paying. Paying % uses all agents in that segment.",
+              "", "| Segment | Agents | Tried | Paying | Paying % |",
               "|---|---:|---:|---:|---:|"]
     for seg, s in sorted(main["by_segment"].items(),
                          key=lambda kv: -kv[1]["paying"] / max(1, kv[1]["agents"])):
@@ -223,6 +238,8 @@ def render_md(cfg: dict, main: dict, sweep: list[dict]) -> str:
     lines += [f"- {reason} — {count}" for reason, count in main["top_objections"]]
     if sweep:
         lines += ["", "## Price sensitivity (same seed/personas)", "",
+                  "**Table 3.** Compare plans by the share of agents who joined and the "
+                  "simulated monthly recurring revenue (MRR) per 1,000 agents.", "",
                   "| Price/mo | Paying % | Simulated MRR / 1,000 reached |", "|---:|---:|---:|"]
         for s in sweep:
             lines.append(f"| ${s['price_monthly']:g} | {s['paying_pct']}% "
