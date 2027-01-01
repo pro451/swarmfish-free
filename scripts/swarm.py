@@ -52,13 +52,29 @@ SCORES_0_10 = ["pain_solved", "proof", "ease", "differentiation",
 def load_config(path: Path) -> dict:
     cfg = json.loads(path.read_text(encoding="utf-8"))
     for key, types in REQUIRED.items():
-        if key not in cfg or not isinstance(cfg[key], types):
-            raise SystemExit(f"config error: '{key}' missing or wrong type")
+        if key not in cfg:
+            raise SystemExit(
+                f"config error: missing required field '{key}'"
+            )
+        if not isinstance(cfg[key], types):
+            expected = "text" if types is str else "number"
+            actual = type(cfg[key]).__name__
+            raise SystemExit(
+                f"config error: field '{key}' expected {expected}, "
+                f"got {actual}"
+            )
     for key in SCORES_0_10:
         if not 0 <= cfg[key] <= 10:
-            raise SystemExit(f"config error: '{key}' must be 0-10, got {cfg[key]}")
-    if cfg["price_monthly"] < 0 or cfg["setup_minutes"] < 0:
-        raise SystemExit("config error: price/setup_minutes cannot be negative")
+            raise SystemExit(
+                f"config error: field '{key}' must be between 0 and 10, "
+                f"got {cfg[key]}"
+            )
+    for key in ("price_monthly", "setup_minutes"):
+        if cfg[key] < 0:
+            raise SystemExit(
+                f"config error: field '{key}' must be 0 or greater, "
+                f"got {cfg[key]}"
+            )
     cfg.setdefault("assumptions", [])
     cfg.setdefault("real_evidence", [])
     return cfg
