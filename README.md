@@ -46,6 +46,12 @@ Ground scores in real evidence first. Re-run only when real evidence changes a s
 
 Output: funnel, per-segment conversion, top objections, price sensitivity (same seed/personas).
 
+Add `--csv` to also write `swarm-funnel.csv` and `swarm-segments.csv` in `--out-dir`.
+The tables contain final simulated counts from the main run (not the price sweep), with a
+simulation warning on every row. The `paying` state at zero price represents free-tier
+conversion, not payment. CSVs exclude config text, real evidence and revenue estimates.
+Without the flag, only the usual JSON and Markdown reports are written.
+
 ## Honesty rules
 
 - Never quote paying % / simulated MRR as a forecast or revenue claim.

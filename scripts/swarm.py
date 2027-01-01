@@ -14,6 +14,7 @@ testimonial, or revenue claim.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import math
 import random
@@ -239,6 +240,23 @@ def render_md(cfg: dict, main: dict, sweep: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def write_csv_reports(out: Path, main: dict) -> None:
+    # Repeat the simulation warning in every row, including when a table is copied.
+    note = main["note"] + " At zero price, paying is a free-tier state, not payment."
+    with (out / "swarm-funnel.csv").open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["stage", "simulated_agents", "note"])
+        for stage, count in main["final"].items():
+            writer.writerow([stage, count, note])
+    with (out / "swarm-segments.csv").open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["segment", "simulated_agents", "simulated_trial_or_paying",
+                         "simulated_paying_state", "note"])
+        for segment, counts in main["by_segment"].items():
+            writer.writerow([segment, counts["agents"], counts["trial_or_paying"],
+                             counts["paying"], note])
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", required=True)
@@ -247,6 +265,7 @@ def main(argv=None) -> int:
     ap.add_argument("--rounds", type=int, default=4)
     ap.add_argument("--prices", default="", help="comma list for sensitivity sweep")
     ap.add_argument("--out-dir", default=".")
+    ap.add_argument("--csv", action="store_true", help="also write simulated funnel and segment CSVs")
     args = ap.parse_args(argv)
     if args.agents < 10 or args.rounds < 1:
         raise SystemExit("--agents must be >=10 and --rounds >=1")
@@ -261,6 +280,8 @@ def main(argv=None) -> int:
     (out / "swarm-results.json").write_text(json.dumps(
         {"main": main_result, "price_sweep": sweep}, indent=2), encoding="utf-8")
     (out / "swarm-results.md").write_text(render_md(cfg, main_result, sweep), encoding="utf-8")
+    if args.csv:
+        write_csv_reports(out, main_result)
     print(f"{cfg['name']}: paying {main_result['paying_pct']}% of {args.agents} "
           f"simulated agents at ${main_result['price_monthly']:g}/mo -> {out}/swarm-results.md")
     return 0
